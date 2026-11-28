@@ -1,10 +1,18 @@
 
-import 'package:flutter/material.dart';
 import 'dart:math';
 
-void main() {
+import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
   runApp(const RoyalLudoApp());
 }
+
+const gold = Color(0xFFFFC857);
+const navy = Color(0xFF10102B);
 
 class RoyalLudoApp extends StatelessWidget {
   const RoyalLudoApp({super.key});
@@ -16,16 +24,246 @@ class RoyalLudoApp extends StatelessWidget {
       title: 'Royal Ludo',
       theme: ThemeData(
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF10102B),
+        scaffoldBackgroundColor: navy,
         colorSchemeSeed: Colors.amber,
       ),
-      home: const HomeScreen(),
+      home: StreamBuilder<User?>(
+        stream: FirebaseAuth.instance.authStateChanges(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Scaffold(
+              body: Center(child: CircularProgressIndicator()),
+            );
+          }
+
+          if (snapshot.hasData) {
+            return const HomeScreen();
+          }
+
+          return const PhoneLoginScreen();
+        },
+      ),
     );
   }
 }
 
-const gold = Color(0xFFFFC857);
-const navy = Color(0xFF10102B);
+class PhoneLoginScreen extends StatefulWidget {
+  const PhoneLoginScreen({super.key});
+
+  @override
+  State<PhoneLoginScreen> createState() => _PhoneLoginScreenState();
+}
+
+class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
+  final phoneController = TextEditingController();
+  final otpController = TextEditingController();
+
+  String? verificationId;
+  bool otpSent = false;
+  bool loading = false;
+
+  Future<void> sendOtp() async {
+    final phone = phoneController.text.trim();
+
+    if (!RegExp(r'^[0-9]{10}$').hasMatch(phone)) {
+      showMessage('10 digit mobile number enter karein.');
+      return;
+    }
+
+    setState(() => loading = true);
+
+    try {
+      await FirebaseAuth.instance.verifyPhoneNumber(
+        phoneNumber: '+91$phone',
+        timeout: const Duration(seconds: 60),
+
+        verificationCompleted: (credential) async {
+          await FirebaseAuth.instance.signInWithCredential(credential);
+        },
+
+        verificationFailed: (error) {
+          if (!mounted) return;
+          setState(() => loading = false);
+          showMessage(error.message ?? 'OTP send nahi ho paya.');
+        },
+
+        codeSent: (id, resendToken) {
+          if (!mounted) return;
+          setState(() {
+            verificationId = id;
+            otpSent = true;
+            loading = false;
+          });
+          showMessage('OTP bhej diya gaya hai.');
+        },
+
+        codeAutoRetrievalTimeout: (id) {
+          verificationId = id;
+        },
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => loading = false);
+      showMessage('Error: $e');
+    }
+  }
+
+  Future<void> verifyOtp() async {
+    final code = otpController.text.trim();
+
+    if (code.length != 6 || verificationId == null) {
+      showMessage('6 digit OTP enter karein.');
+      return;
+    }
+
+    setState(() => loading = true);
+
+    try {
+      final credential = PhoneAuthProvider.credential(
+        verificationId: verificationId!,
+        smsCode: code,
+      );
+
+      await FirebaseAuth.instance.signInWithCredential(credential);
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      setState(() => loading = false);
+      showMessage(e.message ?? 'OTP verify nahi hua.');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => loading = false);
+      showMessage('Error: $e');
+    }
+  }
+
+  void showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  @override
+  void dispose() {
+    phoneController.dispose();
+    otpController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Container(
+        width: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [navy, Color(0xFF33205D)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(25),
+              child: Column(
+                children: [
+                  const Icon(
+                    Icons.workspace_premium,
+                    size: 90,
+                    color: gold,
+                  ),
+                  const SizedBox(height: 15),
+                  const Text(
+                    'ROYAL LUDO',
+                    style: TextStyle(
+                      fontSize: 34,
+                      fontWeight: FontWeight.w900,
+                      color: gold,
+                      letterSpacing: 3,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'LOGIN TO CONTINUE',
+                    style: TextStyle(color: Colors.white70),
+                  ),
+                  const SizedBox(height: 45),
+
+                  if (!otpSent) ...[
+                    TextField(
+                      controller: phoneController,
+                      keyboardType: TextInputType.phone,
+                      maxLength: 10,
+                      decoration: const InputDecoration(
+                        prefixText: '+91  ',
+                        labelText: 'Mobile Number',
+                        hintText: 'Enter 10 digit number',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 55,
+                      child: ElevatedButton(
+                        onPressed: loading ? null : sendOtp,
+                        child: loading
+                            ? const CircularProgressIndicator()
+                            : const Text('SEND OTP'),
+                      ),
+                    ),
+                  ] else ...[
+                    const Text(
+                      'Enter the OTP sent to your mobile number',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 20),
+                    TextField(
+                      controller: otpController,
+                      keyboardType: TextInputType.number,
+                      maxLength: 6,
+                      decoration: const InputDecoration(
+                        labelText: '6 Digit OTP',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 55,
+                      child: ElevatedButton(
+                        onPressed: loading ? null : verifyOtp,
+                        child: loading
+                            ? const CircularProgressIndicator()
+                            : const Text('VERIFY OTP'),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: loading
+                          ? null
+                          : () {
+                              setState(() {
+                                otpSent = false;
+                                otpController.clear();
+                              });
+                            },
+                      child: const Text('Change Mobile Number'),
+                    ),
+                  ],
+                  const SizedBox(height: 25),
+                  const Text(
+                    'Secure Mobile Login',
+                    style: TextStyle(color: Colors.white54),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -44,7 +282,7 @@ class HomeScreen extends StatelessWidget {
         width: double.infinity,
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFF10102B), Color(0xFF33205D)],
+            colors: [navy, Color(0xFF33205D)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -53,8 +291,7 @@ class HomeScreen extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.workspace_premium,
-                  size: 95, color: gold),
+              const Icon(Icons.workspace_premium, size: 95, color: gold),
               const SizedBox(height: 12),
               const Text(
                 'ROYAL LUDO',
@@ -67,36 +304,42 @@ class HomeScreen extends StatelessWidget {
               ),
               const Text(
                 'PLAY • COMPETE • ENJOY',
-                style: TextStyle(
-                    color: Colors.white70, letterSpacing: 2),
+                style: TextStyle(color: Colors.white70, letterSpacing: 2),
               ),
               const SizedBox(height: 55),
               MenuButton(
                 title: 'QUICK MATCH',
                 icon: Icons.flash_on,
                 color: Colors.deepOrange,
-                onTap: () => open(
-                    context, const QuickMatchScreen()),
+                onTap: () => open(context, const QuickMatchScreen()),
               ),
               const SizedBox(height: 18),
               MenuButton(
                 title: 'PLAY WITH FRIENDS',
                 icon: Icons.people,
                 color: Colors.green,
-                onTap: () => open(
-                    context, const FriendsScreen()),
+                onTap: () => open(context, const FriendsScreen()),
               ),
               const SizedBox(height: 18),
               MenuButton(
                 title: 'MY PROFILE',
                 icon: Icons.person,
                 color: Colors.blue,
-                onTap: () => open(
-                    context, const ProfileScreen()),
+                onTap: () => open(context, const ProfileScreen()),
+              ),
+              const SizedBox(height: 20),
+              TextButton.icon(
+                onPressed: () async {
+                  await FirebaseAuth.instance.signOut();
+                },
+                icon: const Icon(Icons.logout),
+                label: const Text('LOG OUT'),
               ),
               const Spacer(),
-              const Text('ROYAL LUDO • INDIA',
-                  style: TextStyle(color: Colors.white54)),
+              const Text(
+                'ROYAL LUDO • INDIA',
+                style: TextStyle(color: Colors.white54),
+              ),
               const SizedBox(height: 20),
             ],
           ),
@@ -128,14 +371,16 @@ class MenuButton extends StatelessWidget {
       child: ElevatedButton.icon(
         onPressed: onTap,
         icon: Icon(icon),
-        label: Text(title,
-            style: const TextStyle(
-                fontWeight: FontWeight.bold, fontSize: 16)),
+        label: Text(
+          title,
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+        ),
         style: ElevatedButton.styleFrom(
           backgroundColor: color,
           foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16)),
+            borderRadius: BorderRadius.circular(16),
+          ),
         ),
       ),
     );
@@ -159,8 +404,7 @@ class QuickMatchScreen extends StatelessWidget {
               const SizedBox(height: 20),
               const Text(
                 'Find Online Players',
-                style: TextStyle(
-                    fontSize: 25, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
               const Text(
@@ -172,9 +416,7 @@ class QuickMatchScreen extends StatelessWidget {
                 onPressed: () {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                      content: Text(
-                        'Online server connection is not ready yet.',
-                      ),
+                      content: Text('Online server connection is not ready yet.'),
                     ),
                   );
                 },
@@ -196,9 +438,7 @@ class FriendsScreen extends StatefulWidget {
 }
 
 class _FriendsScreenState extends State<FriendsScreen> {
-  final TextEditingController roomController =
-      TextEditingController();
-
+  final TextEditingController roomController = TextEditingController();
   String? createdRoom;
 
   void createRoom() {
@@ -209,9 +449,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
       (_) => chars[random.nextInt(chars.length)],
     ).join();
 
-    setState(() {
-      createdRoom = code;
-    });
+    setState(() => createdRoom = code);
   }
 
   void joinRoom() {
@@ -227,11 +465,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
     }
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Room server is not connected yet.',
-        ),
-      ),
+      const SnackBar(content: Text('Room server is not connected yet.')),
     );
   }
 
@@ -254,8 +488,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
             const SizedBox(height: 15),
             const Text(
               'Play With Your Friends',
-              style: TextStyle(
-                  fontSize: 24, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 35),
             SizedBox(
@@ -280,20 +513,8 @@ class _FriendsScreenState extends State<FriendsScreen> {
                   letterSpacing: 5,
                 ),
               ),
-              TextButton.icon(
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Room code shown above.'),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.share),
-                label: const Text('Share room code'),
-              ),
               const Text(
-                'This is a demo code. Online room creation '
-                'needs a connected server.',
+                'This is a demo code. Online room creation needs a connected server.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Colors.white60),
               ),
@@ -303,8 +524,7 @@ class _FriendsScreenState extends State<FriendsScreen> {
             const SizedBox(height: 20),
             const Text(
               'JOIN A ROOM',
-              style: TextStyle(
-                  fontSize: 19, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 15),
             TextField(
@@ -354,12 +574,13 @@ class ProfileScreen extends StatelessWidget {
             SizedBox(height: 18),
             Text(
               'Royal Player',
-              style: TextStyle(
-                  fontSize: 25, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
             ),
             SizedBox(height: 8),
-            Text('Online profile will be connected soon.',
-                style: TextStyle(color: Colors.white70)),
+            Text(
+              'Online profile will be connected soon.',
+              style: TextStyle(color: Colors.white70),
+            ),
           ],
         ),
       ),
