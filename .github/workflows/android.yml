@@ -30,16 +30,27 @@ jobs:
           FLUTTER_ROOT="$(dirname "$(dirname "$(which flutter)")")"
           echo "flutter.sdk=$FLUTTER_ROOT" > android/local.properties
 
+      - name: Generate Gradle Wrapper if Missing
+        run: |
+          if [ ! -f android/gradlew ] || [ ! -f android/gradle/wrapper/gradle-wrapper.jar ] || [ ! -f android/gradle/wrapper/gradle-wrapper.properties ]; then
+            flutter create --platforms=android --project-name wrapper_temp /tmp/royal_ludo_wrapper
+            cp /tmp/royal_ludo_wrapper/android/gradlew android/gradlew
+            mkdir -p android/gradle/wrapper
+            cp /tmp/royal_ludo_wrapper/android/gradle/wrapper/* android/gradle/wrapper/
+          fi
+          chmod +x android/gradlew
+
       - name: Check Firebase Files
         run: |
-          echo "Checking Android files..."
-          ls -la
-          ls -la android || true
-          ls -la android/app || true
-          find . -name "settings.gradle" -o -name "build.gradle" -o -name "google-services.json" -o -name "gradlew"
+          test -f android/settings.gradle
+          test -f android/app/build.gradle
+          test -f android/app/google-services.json
+          test -f android/gradlew
+          test -f android/gradle/wrapper/gradle-wrapper.jar
+          echo "All required files found."
 
       - name: Generate SHA-1 and SHA-256
         run: |
           cd android
-          chmod +x gradlew
           ./gradlew signingReport
+
