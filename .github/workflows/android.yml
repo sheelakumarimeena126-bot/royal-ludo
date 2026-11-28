@@ -1,5 +1,5 @@
 
-name: Build Royal Ludo APK
+name: Get Royal Ludo Firebase SHA
 
 on:
   workflow_dispatch:
@@ -66,14 +66,8 @@ jobs:
 
           test -f android/app/google-services.json
 
-      - name: Install Dependencies
-        run: flutter pub get
-
-      - name: Build APK
-        run: flutter build apk --release
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Royal-Ludo-APK
-          path: build/app/outputs/flutter-apk/app-release.apk
+      - name: Generate SHA-1 and SHA-256
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew signingReport
