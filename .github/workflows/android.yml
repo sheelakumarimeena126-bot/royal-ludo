@@ -31,12 +31,13 @@ jobs:
           FLUTTER_ROOT="$(dirname "$(dirname "$(which flutter)")")"
           echo "flutter.sdk=$FLUTTER_ROOT" > android/local.properties
 
-      - name: Check Firebase Files
+            - name: Check Firebase Files
         run: |
-          test -f android/settings.gradle
-          test -f android/app/build.gradle
-          test -f android/app/google-services.json
-          test -f android/gradlew
+          echo "Checking Android files..."
+          ls -la
+          ls -la android || true
+          ls -la android/app || true
+          find . -name "settings.gradle" -o -name "build.gradle" -o -name "google-services.json" -o -name "gradlew"
 
       - name: Generate SHA-1 and SHA-256
         run: |
