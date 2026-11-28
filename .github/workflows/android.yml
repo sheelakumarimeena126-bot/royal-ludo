@@ -1,4 +1,3 @@
-
 name: Get Royal Ludo Firebase SHA
 
 on:
@@ -23,80 +22,57 @@ jobs:
         with:
           channel: stable
 
-      - name: Find Android Project
-        run: |
-          set -eu
-
-          SETTINGS_FILE="$(find . -type f -iname 'settings.gradle' -not -path './.git/*' -print -quit)"
-
-          if [ -z "$SETTINGS_FILE" ]; then
-            echo "ERROR: settings.gradle not found."
-            echo "Repository files:"
-            find . -maxdepth 4 -type f | sort | head -200
-            exit 1
-          fi
-
-          ANDROID_DIR="$(dirname "$SETTINGS_FILE")"
-          PROJECT_ROOT="$(dirname "$ANDROID_DIR")"
-
-          echo "Android directory: $ANDROID_DIR"
-          echo "Flutter project directory: $PROJECT_ROOT"
-
-          echo "ANDROID_DIR=$ANDROID_DIR" >> "$GITHUB_ENV"
-          echo "PROJECT_ROOT=$PROJECT_ROOT" >> "$GITHUB_ENV"
-
       - name: Prepare Flutter
         run: |
           set -eux
 
-          cd "$PROJECT_ROOT"
+          cd "$GITHUB_WORKSPACE"
 
           flutter --version
           flutter pub get
 
-          echo "flutter.sdk=$FLUTTER_ROOT" > "$ANDROID_DIR/local.properties"
+          echo "flutter.sdk=$FLUTTER_ROOT" > "$GITHUB_WORKSPACE/android/local.properties"
 
-      - name: Check Firebase Configuration
+      - name: Check Android Files
         run: |
-          set -eu
+          set -eux
 
-          test -f "$ANDROID_DIR/app/build.gradle"
-          test -f "$ANDROID_DIR/app/google-services.json"
+          test -f android/settings.gradle
+          test -f android/app/build.gradle
+          test -f android/app/google-services.json
 
-          echo "Firebase configuration files found."
+          echo "Android and Firebase files found."
 
       - name: Generate Gradle Wrapper
         run: |
           set -eux
 
-          if [ ! -f "$ANDROID_DIR/gradlew" ] || \
-             [ ! -f "$ANDROID_DIR/gradle/wrapper/gradle-wrapper.jar" ] || \
-             [ ! -f "$ANDROID_DIR/gradle/wrapper/gradle-wrapper.properties" ]; then
+          if [ ! -f android/gradlew ] || \
+             [ ! -f android/gradle/wrapper/gradle-wrapper.jar ]; then
 
             flutter create \
               --platforms=android \
               --project-name wrapper_temp \
               /tmp/royal_ludo_wrapper
 
-            mkdir -p "$ANDROID_DIR/gradle/wrapper"
+            mkdir -p android/gradle/wrapper
 
-            cp /tmp/royal_ludo_wrapper/android/gradlew \
-              "$ANDROID_DIR/gradlew"
+            cp /tmp/royal_ludo_wrapper/android/gradlew android/gradlew
 
             cp /tmp/royal_ludo_wrapper/android/gradle/wrapper/gradle-wrapper.jar \
-              "$ANDROID_DIR/gradle/wrapper/"
+              android/gradle/wrapper/
 
             cp /tmp/royal_ludo_wrapper/android/gradle/wrapper/gradle-wrapper.properties \
-              "$ANDROID_DIR/gradle/wrapper/"
+              android/gradle/wrapper/
           fi
 
-          chmod +x "$ANDROID_DIR/gradlew"
+          chmod +x android/gradlew
 
       - name: Generate Firebase SHA
         run: |
           set -eux
 
-          cd "$ANDROID_DIR"
+          cd android
 
           ./gradlew :app:signingReport \
             --no-daemon \
