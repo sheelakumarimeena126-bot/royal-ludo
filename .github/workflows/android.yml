@@ -1,4 +1,3 @@
-
 name: Build Royal Ludo APK
 
 on:
@@ -25,6 +24,9 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: stable
+
+      - name: Create Android Project Files
+        run: flutter create --platforms=android --project-name royal_ludo .
 
       - name: Install Dependencies
         run: flutter pub get
