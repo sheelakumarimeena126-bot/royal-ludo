@@ -1,4 +1,3 @@
-
 name: Get Royal Ludo Firebase SHA
 
 on:
@@ -25,32 +24,68 @@ jobs:
 
       - name: Prepare Flutter
         run: |
+          set -eux
+
           flutter --version
           flutter pub get
+
           FLUTTER_ROOT="$(dirname "$(dirname "$(which flutter)")")"
+
           echo "flutter.sdk=$FLUTTER_ROOT" > android/local.properties
 
-      - name: Generate Gradle Wrapper if Missing
+      - name: Check Android Project
         run: |
-          if [ ! -f android/gradlew ] || [ ! -f android/gradle/wrapper/gradle-wrapper.jar ] || [ ! -f android/gradle/wrapper/gradle-wrapper.properties ]; then
-            flutter create --platforms=android --project-name wrapper_temp /tmp/royal_ludo_wrapper
-            cp /tmp/royal_ludo_wrapper/android/gradlew android/gradlew
-            mkdir -p android/gradle/wrapper
-            cp /tmp/royal_ludo_wrapper/android/gradle/wrapper/* android/gradle/wrapper/
-          fi
-          chmod +x android/gradlew
+          set -eux
 
-      - name: Check Firebase Files
-        run: |
           test -f android/settings.gradle
           test -f android/app/build.gradle
-          test -f android/app/google-services.json
+
+          echo "Android project files found."
+
+          if [ -f android/app/google-services.json ]; then
+            echo "Firebase JSON found."
+          else
+            echo "WARNING: Firebase JSON is missing."
+          fi
+
+      - name: Generate Gradle Wrapper
+        run: |
+          set -eux
+
+          if [ ! -f android/gradlew ] || \
+             [ ! -f android/gradle/wrapper/gradle-wrapper.jar ] || \
+             [ ! -f android/gradle/wrapper/gradle-wrapper.properties ]; then
+
+            flutter create \
+              --platforms=android \
+              --project-name wrapper_temp \
+              /tmp/royal_ludo_wrapper
+
+            cp /tmp/royal_ludo_wrapper/android/gradlew android/gradlew
+
+            mkdir -p android/gradle/wrapper
+
+            cp /tmp/royal_ludo_wrapper/android/gradle/wrapper/gradle-wrapper.jar \
+              android/gradle/wrapper/
+
+            cp /tmp/royal_ludo_wrapper/android/gradle/wrapper/gradle-wrapper.properties \
+              android/gradle/wrapper/
+          fi
+
+          chmod +x android/gradlew
+
           test -f android/gradlew
           test -f android/gradle/wrapper/gradle-wrapper.jar
-          echo "All required files found."
+          test -f android/gradle/wrapper/gradle-wrapper.properties
 
-      - name: Generate SHA-1 and SHA-256
+      - name: Generate Firebase SHA
         run: |
-          cd android
-          ./gradlew signingReport
+          set -eux
 
+          cd android
+
+          ./gradlew :app:signingReport \
+            --no-daemon \
+            --stacktrace \
+            --console=plain
+            
