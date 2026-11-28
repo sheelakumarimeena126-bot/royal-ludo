@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "215262494517",
+    "project_id": "royal-ludo-daf37",
+    "storage_bucket": "royal-ludo-daf37.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:215262494517:android:6966a53f80cfec6311d67c",
+        "android_client_info": {
+          "package_name": "com.example.royal_ludo"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDmakRYGzlV2UIRgK8eVyz5RNS2NaykYUA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
