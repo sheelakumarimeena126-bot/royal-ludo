@@ -1,10 +1,8 @@
+
 name: Build Royal Ludo APK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
 
 jobs:
   build:
@@ -28,6 +26,46 @@ jobs:
       - name: Create Android Project Files
         run: flutter create --platforms=android --project-name royal_ludo .
 
+      - name: Configure Firebase Gradle Plugin
+        run: |
+          python3 - <<'PY'
+          import re
+
+          settings = "android/settings.gradle"
+          app = "android/app/build.gradle"
+
+          with open(settings, "r") as f:
+              s = f.read()
+
+          if "com.google.gms.google-services" not in s:
+              s = re.sub(
+                  r"plugins\s*\{",
+                  'plugins {\n    id "com.google.gms.google-services" version "4.4.4" apply false',
+                  s,
+                  count=1
+              )
+
+          with open(settings, "w") as f:
+              f.write(s)
+
+          with open(app, "r") as f:
+              a = f.read()
+
+          if "com.google.gms.google-services" not in a:
+              a = re.sub(
+                  r"plugins\s*\{",
+                  "plugins {\n    id 'com.google.gms.google-services'",
+                  a,
+                  count=1
+              )
+
+          with open(app, "w") as f:
+              f.write(a)
+
+          PY
+
+          test -f android/app/google-services.json
+
       - name: Install Dependencies
         run: flutter pub get
 
@@ -39,4 +77,3 @@ jobs:
         with:
           name: Royal-Ludo-APK
           path: build/app/outputs/flutter-apk/app-release.apk
-          
