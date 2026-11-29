@@ -23,22 +23,36 @@ jobs:
         with:
           channel: stable
 
+      - name: Fix Android Project Locations
+        run: |
+          set -eux
+
+          SOURCE="android/app/android"
+
+          echo "Checking source Android project:"
+          ls -la "$SOURCE"
+          ls -la "$SOURCE/app"
+
+          test -f "$SOURCE/settings.gradle"
+          test -f "$SOURCE/build.gradle"
+          test -f "$SOURCE/app/build.gradle"
+          test -f "$SOURCE/app/google-services.json"
+
+          cp "$SOURCE/settings.gradle" android/settings.gradle
+          cp "$SOURCE/build.gradle" android/build.gradle
+
+          mkdir -p android/app
+
+          cp "$SOURCE/app/build.gradle" android/app/build.gradle
+          cp "$SOURCE/app/google-services.json" android/app/google-services.json
+
+          echo "Correct Android files:"
+          ls -la android
+          ls -la android/app
+
       - name: Check Project Files
         run: |
-          echo "PROJECT ROOT:"
-          pwd
-          ls -la
-
-          echo "ANDROID FOLDER:"
-          ls -la android || true
-
-          echo "SEARCHING REQUIRED FILES:"
-          find . -type f \( \
-            -name "pubspec.yaml" -o \
-            -name "settings.gradle" -o \
-            -name "build.gradle" -o \
-            -name "google-services.json" \
-          \) -not -path "./.git/*" -print
+          set -eux
 
           test -f pubspec.yaml
           test -f android/settings.gradle
@@ -46,11 +60,15 @@ jobs:
           test -f android/app/build.gradle
           test -f android/app/google-services.json
 
+          echo "All required files found."
+
       - name: Prepare Flutter
         run: |
           set -eux
+
           flutter --version
           flutter pub get
+
           echo "flutter.sdk=$FLUTTER_ROOT" > android/local.properties
 
       - name: Prepare Gradle Wrapper
