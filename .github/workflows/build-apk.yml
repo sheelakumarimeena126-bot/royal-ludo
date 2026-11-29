@@ -49,19 +49,62 @@ jobs:
           rm -rf android/app/src
           cp -R "$APP_SRC" android/app/src
 
-          echo "Android source files copied successfully"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          gradle = Path("android/app/build.gradle")
+          content = gradle.read_text()
+
+          if "sourceCompatibility JavaVersion.VERSION_21" not in content:
+              content = re.sub(
+                  r'android\s*\{',
+                  """android {
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_21
+                  targetCompatibility JavaVersion.VERSION_21
+              }
+          """,
+                  content,
+                  count=1
+              )
+
+          gradle.write_text(content)
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+          content = re.sub(
+              r'\s+android:icon="@mipmap/ic_launcher"',
+              '',
+              content
+          )
+          manifest.write_text(content)
+
+          styles = Path("android/app/src/main/res/values/styles.xml")
+          styles.parent.mkdir(parents=True, exist_ok=True)
+          styles.write_text("""<resources>
+              <style name="LaunchTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+                  <item name="android:windowBackground">@android:color/white</item>
+              </style>
+              <style name="NormalTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+                  <item name="android:windowBackground">?android:colorBackground</item>
+              </style>
+          </resources>
+          """)
+
+          print("Android configuration fixes applied")
+          PY
 
       - name: Build APK
         shell: bash
         run: |
           set -eux
-
           flutter pub get
+
           echo "flutter.sdk=$FLUTTER_ROOT" > android/local.properties
 
           if ! flutter build apk --release; then
-            echo "First build failed. Cleaning and retrying..."
-
+            echo "Retrying after clean..."
             flutter clean
             flutter pub get
             flutter build apk --release
