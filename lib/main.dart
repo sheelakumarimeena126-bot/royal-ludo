@@ -754,3 +754,150 @@ Future<void> findQuickMatch(
 
         final playersRaw = room['players'];
         final players = pl
+                ),
+                const SizedBox(height: 15),
+                Expanded(
+                  child: ListView(
+                    children: players.entries.map((entry) {
+                      final playerRaw = entry.value;
+                      final player = playerRaw is Map
+                          ? Map<String, dynamic>.from(playerRaw)
+                          : <String, dynamic>{};
+
+                      final isHost = room['host'] == entry.key;
+
+                      return Card(
+                        color: const Color(0xFF202044),
+                        child: ListTile(
+                          leading: const CircleAvatar(
+                            backgroundColor: gold,
+                            child: Icon(
+                              Icons.person,
+                              color: navy,
+                            ),
+                          ),
+                          title: Text(
+                            player['phone']?.toString() ?? 'Player',
+                          ),
+                          subtitle: Text(
+                            isHost ? 'Room Host' : 'Player',
+                          ),
+                          trailing: isHost
+                              ? const Icon(
+                                  Icons.star,
+                                  color: gold,
+                                )
+                              : const Icon(
+                                  Icons.check_circle,
+                                  color: Colors.green,
+                                ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const SizedBox(height: 15),
+                Text(
+                  room['status'] == 'ready'
+                      ? 'Players joined. Room is ready.'
+                      : 'Waiting for other players...',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: gold,
+                    fontSize: 17,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Share the room code with your friends.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white70),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class ProfileScreen extends StatelessWidget {
+  const ProfileScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final user = FirebaseAuth.instance.currentUser;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('MY PROFILE'),
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const CircleAvatar(
+                radius: 55,
+                backgroundColor: gold,
+                child: Icon(
+                  Icons.person,
+                  size: 65,
+                  color: navy,
+                ),
+              ),
+              const SizedBox(height: 20),
+              const Text(
+                'ROYAL LUDO PLAYER',
+                style: TextStyle(
+                  color: gold,
+                  fontSize: 23,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 20),
+              Card(
+                color: const Color(0xFF202044),
+                child: ListTile(
+                  leading: const Icon(
+                    Icons.phone,
+                    color: gold,
+                  ),
+                  title: const Text('Mobile Number'),
+                  subtitle: Text(
+                    user?.phoneNumber ?? 'Not available',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 15),
+              const Card(
+                color: Color(0xFF202044),
+                child: ListTile(
+                  leading: Icon(
+                    Icons.emoji_events,
+                    color: gold,
+                  ),
+                  title: Text('Total Wins'),
+                  subtitle: Text('0'),
+                ),
+              ),
+              const Card(
+                color: Color(0xFF202044),
+                child: ListTile(
+                  leading: Icon(
+                    Icons.sports_esports,
+                    color: gold,
+                  ),
+                  title: Text('Total Matches'),
+                  subtitle: Text('0'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
