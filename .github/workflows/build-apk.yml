@@ -1,3 +1,4 @@
+
 name: Build Royal Ludo APK
 
 on:
@@ -23,11 +24,19 @@ jobs:
           channel: stable
 
       - name: Prepare Android Project
+        shell: bash
         run: |
           set -eux
-          SOURCE="android/app/android"
 
-          test -d "$SOURCE/app/src"
+          SOURCE="android/app/android"
+          APP_SRC="$SOURCE/app/android/app/src"
+
+          test -f "$SOURCE/settings.gradle"
+          test -f "$SOURCE/build.gradle"
+          test -f "$SOURCE/app/build.gradle"
+          test -f "$SOURCE/app/google-services.json"
+          test -f "$APP_SRC/main/AndroidManifest.xml"
+          test -f "$APP_SRC/main/kotlin/com/example/royal_ludo/MainActivity.kt"
 
           cp "$SOURCE/settings.gradle" android/settings.gradle
           cp "$SOURCE/build.gradle" android/build.gradle
@@ -38,14 +47,25 @@ jobs:
           cp "$SOURCE/app/google-services.json" android/app/google-services.json
 
           rm -rf android/app/src
-          cp -R "$SOURCE/app/src" android/app/src
+          cp -R "$APP_SRC" android/app/src
+
+          echo "Android source files copied successfully"
 
       - name: Build APK
+        shell: bash
         run: |
           set -eux
+
           flutter pub get
           echo "flutter.sdk=$FLUTTER_ROOT" > android/local.properties
-          flutter build apk --release
+
+          if ! flutter build apk --release; then
+            echo "First build failed. Cleaning and retrying..."
+
+            flutter clean
+            flutter pub get
+            flutter build apk --release
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
