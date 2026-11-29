@@ -22,33 +22,32 @@ jobs:
         with:
           channel: stable
 
-      - name: Prepare Flutter
+      - name: Check Project Files
         run: |
           set -eux
-
-          cd "$GITHUB_WORKSPACE"
-
-          flutter --version
-          flutter pub get
-
-          echo "flutter.sdk=$FLUTTER_ROOT" > "$GITHUB_WORKSPACE/android/local.properties"
-
-      - name: Check Android Files
-        run: |
-          set -eux
-
+          pwd
+          ls -la
+          ls -la android
+          test -f pubspec.yaml
           test -f android/settings.gradle
+          test -f android/build.gradle
           test -f android/app/build.gradle
           test -f android/app/google-services.json
 
-          echo "Android and Firebase files found."
+      - name: Prepare Flutter
+        run: |
+          set -eux
+          flutter --version
+          flutter pub get
+          echo "flutter.sdk=$FLUTTER_ROOT" > android/local.properties
 
-      - name: Generate Gradle Wrapper
+      - name: Prepare Gradle Wrapper
         run: |
           set -eux
 
           if [ ! -f android/gradlew ] || \
-             [ ! -f android/gradle/wrapper/gradle-wrapper.jar ]; then
+             [ ! -f android/gradle/wrapper/gradle-wrapper.jar ] || \
+             [ ! -f android/gradle/wrapper/gradle-wrapper.properties ]; then
 
             flutter create \
               --platforms=android \
@@ -71,9 +70,7 @@ jobs:
       - name: Generate Firebase SHA
         run: |
           set -eux
-
           cd android
-
           ./gradlew :app:signingReport \
             --no-daemon \
             --stacktrace \
