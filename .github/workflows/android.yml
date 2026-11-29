@@ -29,10 +29,6 @@ jobs:
 
           SOURCE="android/app/android"
 
-          echo "Checking source Android project:"
-          ls -la "$SOURCE"
-          ls -la "$SOURCE/app"
-
           test -f "$SOURCE/settings.gradle"
           test -f "$SOURCE/build.gradle"
           test -f "$SOURCE/app/build.gradle"
@@ -45,10 +41,6 @@ jobs:
 
           cp "$SOURCE/app/build.gradle" android/app/build.gradle
           cp "$SOURCE/app/google-services.json" android/app/google-services.json
-
-          echo "Correct Android files:"
-          ls -la android
-          ls -la android/app
 
       - name: Check Project Files
         run: |
@@ -97,9 +89,30 @@ jobs:
 
           chmod +x android/gradlew
 
+      - name: Create Debug Keystore
+        run: |
+          set -eux
+
+          mkdir -p "$HOME/.config/.android"
+
+          if [ ! -f "$HOME/.config/.android/debug.keystore" ]; then
+            keytool -genkeypair -v \
+              -keystore "$HOME/.config/.android/debug.keystore" \
+              -storepass android \
+              -alias AndroidDebugKey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+          test -f "$HOME/.config/.android/debug.keystore"
+
       - name: Generate Firebase SHA
         run: |
           set -eux
+          set -o pipefail
 
           cd android
 
@@ -110,13 +123,14 @@ jobs:
 
           cd "$GITHUB_WORKSPACE"
 
-          grep -E 'SHA1:|SHA-1:|SHA-256:' signing-report.txt > sha-lines.txt
+          grep -E 'SHA-?1:|SHA-256:' signing-report.txt > sha-lines.txt
 
           test -s sha-lines.txt
 
           {
             echo "Royal Ludo Firebase SHA Fingerprints"
             echo "Package: com.example.royal_ludo"
+            echo "Firebase Project: royal-ludo-daf37"
             echo
             cat sha-lines.txt
           } > Royal-Ludo-Firebase-SHA.txt
@@ -130,4 +144,3 @@ jobs:
           path: Royal-Ludo-Firebase-SHA.txt
           if-no-files-found: error
           retention-days: 7
-          
