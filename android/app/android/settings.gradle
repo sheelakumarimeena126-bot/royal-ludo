@@ -1,29 +1,24 @@
 
-pluginManagement {
-    def flutterSdkPath = {
-        def properties = new Properties()
-        file("local.properties").withInputStream {
-            properties.load(it)
-        }
-        def flutterSdkPath = properties.getProperty("flutter.sdk")
-        assert flutterSdkPath != null
-        return flutterSdkPath
-    }()
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'com.google.gms.google-services'
+    id 'dev.flutter.flutter-gradle-plugin'
+}
 
-    includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")
+android {
+    namespace 'com.example.royal_ludo'
+    compileSdk flutter.compileSdkVersion
 
-    repositories {
-        google()
-        mavenCentral()
-        gradlePluginPortal()
+    defaultConfig {
+        applicationId 'com.example.royal_ludo'
+        minSdk flutter.minSdkVersion
+        targetSdk flutter.targetSdkVersion
+        versionCode flutter.versionCode
+        versionName flutter.versionName
     }
 }
 
-plugins {
-    id "dev.flutter.flutter-plugin-loader" version "1.0.0"
-    id "com.android.application" version "9.1.1" apply false
-    id "org.jetbrains.kotlin.android" version "2.2.20" apply false
-    id "com.google.gms.google-services" version "4.4.4" apply false
+flutter {
+    source '../..'
 }
-
-include ":app"
