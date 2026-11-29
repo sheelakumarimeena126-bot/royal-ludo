@@ -1,0 +1,49 @@
+name: Build Royal Ludo APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Prepare Android Project
+        run: |
+          set -eux
+          SOURCE="android/app/android"
+
+          cp "$SOURCE/settings.gradle" android/settings.gradle
+          cp "$SOURCE/build.gradle" android/build.gradle
+          mkdir -p android/app
+          cp "$SOURCE/app/build.gradle" android/app/build.gradle
+          cp "$SOURCE/app/google-services.json" android/app/google-services.json
+
+      - name: Build APK
+        run: |
+          set -eux
+          flutter pub get
+          echo "flutter.sdk=$FLUTTER_ROOT" > android/local.properties
+          flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Royal-Ludo-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
