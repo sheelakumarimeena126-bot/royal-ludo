@@ -27,11 +27,18 @@ jobs:
           set -eux
           SOURCE="android/app/android"
 
+          test -d "$SOURCE/app/src"
+
           cp "$SOURCE/settings.gradle" android/settings.gradle
           cp "$SOURCE/build.gradle" android/build.gradle
+
           mkdir -p android/app
+
           cp "$SOURCE/app/build.gradle" android/app/build.gradle
           cp "$SOURCE/app/google-services.json" android/app/google-services.json
+
+          rm -rf android/app/src
+          cp -R "$SOURCE/app/src" android/app/src
 
       - name: Build APK
         run: |
@@ -47,3 +54,4 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 7
+          
