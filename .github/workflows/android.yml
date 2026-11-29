@@ -25,10 +25,20 @@ jobs:
 
       - name: Check Project Files
         run: |
-          set -eux
+          echo "PROJECT ROOT:"
           pwd
           ls -la
-          find android -maxdepth 4 -type f -print | sort || true
+
+          echo "ANDROID FOLDER:"
+          ls -la android || true
+
+          echo "SEARCHING REQUIRED FILES:"
+          find . -type f \( \
+            -name "pubspec.yaml" -o \
+            -name "settings.gradle" -o \
+            -name "build.gradle" -o \
+            -name "google-services.json" \
+          \) -not -path "./.git/*" -print
 
           test -f pubspec.yaml
           test -f android/settings.gradle
